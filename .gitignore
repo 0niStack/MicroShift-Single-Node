@@ -1,0 +1,7 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.lock.hcl
+tofu/terraform.tfvars
+ansible/inventory/hosts.ini
+ansible/kubeconfig/

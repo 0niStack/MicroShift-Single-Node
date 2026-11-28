@@ -1,0 +1,9 @@
+aws_region       = "us-east-1"
+public_key_path  = "~/.ssh/id_ed25519.pub"
+private_key_path = "~/.ssh/id_ed25519"
+
+# Restrict these for anything beyond a throwaway lab
+ssh_allowed_cidrs     = ["0.0.0.0/0"]
+all_tcp_allowed_cidrs = ["0.0.0.0/0"]
+
+# ami_id = ""   # set if the CentOS Stream 9 lookup returns nothing in your region

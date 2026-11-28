@@ -1,0 +1,12 @@
+# Community MicroShift (microshift-io, OKD payload, no pull secret)
+microshift_quickrpm_url: https://microshift-io.github.io/microshift/quickrpm.sh
+
+# Pin a release tag, e.g. "4.20.0_g153ff0ca9_4.20.0_okd_scos.16". Empty = latest.
+# See https://github.com/microshift-io/microshift/releases
+microshift_tag: ""
+
+microshift_kubeconfig_remote: /var/lib/microshift/resources/kubeadmin/kubeconfig
+microshift_kubeconfig_local: "{{ playbook_dir }}/../kubeconfig/microshift.yaml"
+
+# Ports opened in firewalld (permanent, applied when firewalld starts)
+microshift_firewall_ports: [6443/tcp, 80/tcp, 443/tcp]

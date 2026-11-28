@@ -1,0 +1,90 @@
+---
+- name: Check whether MicroShift is already installed
+  ansible.builtin.stat:
+    path: /usr/bin/microshift
+  register: microshift_bin
+
+- name: Create /etc/microshift
+  ansible.builtin.file:
+    path: /etc/microshift
+    state: directory
+    mode: "0755"
+
+- name: Write MicroShift config (API certificate SANs)
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: /etc/microshift/config.yaml
+    mode: "0644"
+  register: microshift_config
+
+- name: Download quickrpm.sh
+  ansible.builtin.get_url:
+    url: "{{ microshift_quickrpm_url }}"
+    dest: /tmp/quickrpm.sh
+    mode: "0755"
+  when: not microshift_bin.stat.exists
+
+- name: Install MicroShift (community RPMs)
+  ansible.builtin.command: bash /tmp/quickrpm.sh
+  args:
+    creates: /usr/bin/microshift
+  environment: "{{ {'TAG': microshift_tag} if microshift_tag | length > 0 else {} }}"
+  async: 1800
+  poll: 15
+
+- name: Enable and start MicroShift
+  ansible.builtin.systemd:
+    name: microshift
+    enabled: true
+    state: started
+
+- name: Restart MicroShift after a config change
+  ansible.builtin.systemd:
+    name: microshift
+    state: restarted
+  when: microshift_config.changed and microshift_bin.stat.exists
+
+- name: Check for firewall-offline-cmd
+  ansible.builtin.stat:
+    path: /usr/bin/firewall-offline-cmd
+  register: fw_offline
+
+- name: Open API and ingress ports in firewalld (permanent)
+  ansible.posix.firewalld:
+    port: "{{ item }}"
+    zone: public
+    permanent: true
+    offline: true
+    state: enabled
+  loop: "{{ microshift_firewall_ports }}"
+  when: fw_offline.stat.exists
+
+- name: Wait for the API server to be ready
+  ansible.builtin.uri:
+    url: https://127.0.0.1:6443/readyz
+    validate_certs: false
+    status_code: 200
+  register: readyz
+  retries: 60
+  delay: 10
+  until: readyz.status == 200
+
+- name: Wait for the node to be Ready
+  ansible.builtin.command: >
+    kubectl --kubeconfig {{ microshift_kubeconfig_remote }}
+    wait --for=condition=Ready node --all --timeout=300s
+  changed_when: false
+
+- name: Fetch kubeconfig
+  ansible.builtin.fetch:
+    src: "{{ microshift_kubeconfig_remote }}"
+    dest: "{{ microshift_kubeconfig_local }}"
+    flat: true
+
+- name: Point the local kubeconfig at the public IP
+  ansible.builtin.replace:
+    path: "{{ microshift_kubeconfig_local }}"
+    regexp: 'server:\s*https://\S+'
+    replace: "server: https://{{ public_ip }}:6443"
+  delegate_to: localhost
+  become: false
