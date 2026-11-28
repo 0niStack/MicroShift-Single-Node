@@ -1,0 +1,6 @@
+---
+# Fallbacks so the role works even if group_vars/all.yml is not loaded.
+microshift_tag: ""
+microshift_quickrpm_url: https://microshift-io.github.io/microshift/quickrpm.sh
+microshift_kubeconfig_remote: /var/lib/microshift/resources/kubeadmin/kubeconfig
+microshift_firewall_ports: [6443/tcp, 80/tcp, 443/tcp]
